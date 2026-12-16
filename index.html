@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Где зёрнышко? — мини-игра Stars Coffee</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/montserrat@5/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/montserrat@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/montserrat@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/montserrat@5/800.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/montserrat@5/900.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/caveat@5/700.css">
+<style>
+:root{
+  --brown:#5A3825;
+  --brown-dark:#3D2417;
+  --brown-soft:#7A5038;
+  --brown-light:#F4EAE2;
+  --teal:#45C2B1;
+  --teal-dark:#2E9C8C;
+  --teal-light:#E2F5F1;
+  --cream:#F7F2EC;
+  --ink:#2E1C12;
+  --muted:#8A7468;
+  --head:'Montserrat',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --body:'Montserrat',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:#24150d;font-family:var(--body);color:var(--ink);display:flex;justify-content:center}
+button{font-family:inherit;touch-action:manipulation;cursor:pointer}
+.app{position:relative;width:100%;max-width:430px;height:100vh;height:100dvh;background:var(--brown);overflow:hidden}
+/* на компьютере — экран телефона 390×844 (iPhone 13/14) */
+@media (min-width:500px){
+  html,body{overflow:hidden}
+  body{align-items:center}
+  .app{width:390px;max-width:none;height:844px;flex-shrink:0;border-radius:44px;box-shadow:0 30px 80px rgba(0,0,0,.5);transform:scale(var(--fit,1));transform-origin:center}
+}
+
+/* ---------- экраны ---------- */
+.screen{position:absolute;inset:0;display:none;flex-direction:column;overflow-y:auto;overflow-x:hidden}
+.screen.active{display:flex;animation:screenIn .35s ease}
+@keyframes screenIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:max(36px,calc(env(safe-area-inset-top) + 12px)) 18px 0;position:relative;z-index:2}
+.wordmark{display:flex;align-items:center;gap:7px;font-family:var(--head);font-weight:800;font-size:13px;letter-spacing:.04em;color:#fff;text-transform:uppercase}
+.wordmark svg{width:18px;height:18px}
+.wordmark .wm-text{font-size:14px;letter-spacing:.06em;white-space:nowrap}
+.logo{display:block;width:44px;height:44px;border-radius:50%;background:#fff;padding:2px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.g-head .logo{width:38px;height:38px}
+.pill{background:#fff;color:var(--brown);font-weight:800;font-size:12px;border:none;border-radius:999px;padding:8px 14px}
+
+.title{font-family:var(--head);font-weight:900;font-size:clamp(25px,8vw,32px);line-height:1.05;color:#fff;text-transform:uppercase;letter-spacing:-.01em}
+.title.sm{font-size:clamp(22px,7vw,27px)}
+.sub{color:rgba(255,255,255,.85);font-size:14px;font-weight:500;margin-top:10px;line-height:1.4}
+
+.card{background:#fff;border-radius:26px;padding:18px;margin:16px 12px max(12px,env(safe-area-inset-bottom));margin-top:auto;box-shadow:0 12px 34px rgba(0,0,0,.2);position:relative;z-index:2}
+.h2{font-family:var(--head);font-weight:700;font-size:17px;color:var(--brown-dark);margin-bottom:8px}
+.p{font-size:14px;line-height:1.5;color:#4b3428}
+.note{font-size:11.5px;color:var(--muted);line-height:1.4;margin:12px 2px 0}
+
+.btn{display:block;width:100%;border:none;border-radius:16px;padding:15px 14px;font-weight:800;font-size:15px;transition:transform .12s ease,filter .2s}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--brown);color:#fff}
+.btn-primary:hover{filter:brightness(1.1)}
+.btn-soft{background:var(--teal-light);color:var(--brown-dark)}
+.btn-white{background:#fff;color:var(--brown)}
+.stack{margin-top:14px}
+.stack>*+*{margin-top:8px}
+
+/* ---------- меню ---------- */
+.hero{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;padding:22px 22px 0;position:relative}
+.hero .sub{max-width:290px;margin-bottom:10px}
+.hero .mascot{margin:auto;zoom:1.18}
+.mascot{position:relative;width:250px;height:205px;margin:10px auto 0;flex-shrink:0}
+.mascot .blob{position:absolute;left:0;top:18px;width:250px;height:185px}
+.hero-cup{position:absolute;left:50%;top:0;width:124px;margin-left:-62px;animation:bob 3.2s ease-in-out infinite}
+.fb{position:absolute}
+.fb svg{width:100%;display:block}
+.fb.b1{left:8px;bottom:22px;width:50px;animation:float1 3.6s ease-in-out infinite}
+.fb.b2{right:6px;top:52px;width:40px;animation:float2 4s ease-in-out infinite}
+.fb.b3{right:44px;bottom:4px;width:30px;animation:float1 3s ease-in-out .5s infinite}
+.tw{position:absolute;display:block;animation:twinkle 2.6s ease-in-out infinite}
+.tw svg{width:100%;display:block}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-8px) rotate(2deg)}}
+@keyframes float1{0%,100%{transform:translateY(0) rotate(-18deg)}50%{transform:translateY(-7px) rotate(-8deg)}}
+@keyframes float2{0%,100%{transform:translateY(0) rotate(24deg)}50%{transform:translateY(6px) rotate(34deg)}}
+@keyframes twinkle{0%,100%{transform:scale(1) rotate(0);opacity:1}50%{transform:scale(.6) rotate(25deg);opacity:.55}}
+
+.status{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.status b{font-family:var(--head);font-weight:700;font-size:15px;color:var(--brown-dark)}
+.status span{font-size:12px;color:var(--muted);font-weight:700;white-space:nowrap}
+.bar{height:8px;background:var(--teal-light);border-radius:99px;margin:10px 0 6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--teal);border-radius:99px;transition:width .6s ease}
+.hint{font-size:12px;color:var(--muted);font-weight:500}
+
+/* ---------- об игре ---------- */
+.about-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:22px 20px 0}
+.about-head .sub{margin-top:8px}
+.about-mascot{width:96px;flex-shrink:0;animation:bob 3.2s ease-in-out infinite;position:relative}
+.about-mascot .tw{width:16px}
+.rewards{background:var(--teal-light);border-radius:18px;padding:12px 14px;margin-top:14px}
+.rw{display:flex;align-items:center;gap:12px;font-size:13.5px;font-weight:700;color:var(--brown-dark);line-height:1.3}
+.rw+.rw{margin-top:9px}
+.rw-pct{font-family:var(--head);font-weight:800;font-size:15px;color:var(--brown);min-width:52px}
+.once{display:flex;align-items:center;gap:12px;background:var(--brown-light);border-radius:18px;padding:12px 14px;margin-top:10px}
+.once .ico{width:40px;height:40px;border-radius:12px;background:#fff;display:grid;place-items:center;margin-top:0}
+.once .ico svg{width:24px;height:24px}
+.once b{display:block;font-size:13.5px;color:var(--brown-dark);line-height:1.3}
+.once span{display:block;font-size:12.5px;color:var(--brown-soft);font-weight:600;line-height:1.35;margin-top:2px}
+
+/* ---------- знакомство ---------- */
+.name-cup{--cupW:122px;display:flex;justify-content:center;align-items:flex-end;height:172px;margin:auto 0}
+.name-cup .cup{position:relative}
+.name-cup .cup-art{animation:bob 3.2s ease-in-out infinite}
+.ask{display:flex;align-items:center;gap:11px}
+.ask .avatar{border-color:var(--teal-light)}
+.ask small{display:block;font-size:11.5px;color:var(--muted);font-weight:700}
+.ask strong{display:block;font-family:var(--head);font-weight:700;font-size:15px;line-height:1.25;color:var(--brown-dark)}
+.field{display:block;width:100%;margin-top:14px;border:2px solid var(--brown-light);background:var(--cream);border-radius:16px;padding:14px 16px;font-family:inherit;font-weight:700;font-size:16px;color:var(--brown-dark);outline:none;transition:border-color .2s}
+.field::placeholder{color:#B9A79C;font-weight:600}
+.field:focus{border-color:var(--teal)}
+.btn:disabled{opacity:.45;cursor:default;transform:none}
+
+/* ---------- перед игрой ---------- */
+.rules-head{padding:22px 20px 0;text-align:center;flex:1 0 auto;display:flex;flex-direction:column}
+#rules .rules-head{padding-bottom:40px}
+.mini-cups{--cupW:76px;display:flex;justify-content:center;align-items:flex-end;gap:18px;height:156px;margin:auto 0}
+.mini-cups .cup{position:relative}
+.mini-cups .cup.demo .cup-body{animation:demoLift 2.6s ease-in-out infinite}
+.mini-cups .cup.demo .bean-spot{opacity:1}
+@keyframes demoLift{0%,25%,100%{transform:translateY(0)}45%,80%{transform:translateY(-55%) rotate(-6deg)}}
+.steps{list-style:none}
+.steps li{display:flex;gap:12px;align-items:center}
+.steps li+li{margin-top:12px}
+.ico{width:46px;height:46px;border-radius:14px;background:var(--brown-light);display:grid;place-items:center;flex-shrink:0}
+.ico svg{width:28px;height:28px}
+.ico.t{background:var(--teal-light)}
+.steps b{display:block;font-size:14.5px;color:var(--brown-dark)}
+.steps span{font-size:12.5px;color:var(--muted);font-weight:500}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px;text-align:center}
+.facts div{background:var(--cream);border-radius:14px;padding:10px 4px}
+.facts b{display:block;font-family:var(--head);font-weight:800;font-size:17px;color:var(--brown)}
+.facts span{font-size:11.5px;color:var(--muted);font-weight:700}
+
+/* ---------- игра ---------- */
+.screen.game{background:var(--cream)}
+.g-head{background:var(--brown);color:#fff;border-radius:0 0 26px 26px;padding:max(34px,calc(env(safe-area-inset-top) + 10px)) 16px 16px;flex-shrink:0}
+.g-row{display:flex;align-items:center;justify-content:space-between}
+.g-right{display:flex;align-items:center;gap:10px}
+.g-round{font-weight:800;font-size:12.5px;opacity:.9}
+.icon-btn{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.15);border:none;color:#fff;font-size:14px;font-weight:800;display:grid;place-items:center}
+.segs{display:flex;gap:6px;margin-top:12px}
+.segs i{flex:1;height:5px;border-radius:9px;background:rgba(255,255,255,.22);transition:background .3s}
+.segs i.done{background:var(--teal)}
+.segs i.cur{background:#fff}
+.barista{display:flex;align-items:center;gap:11px;margin-top:12px}
+.avatar{width:44px;height:44px;border-radius:50%;background:var(--teal);display:grid;place-items:center;border:2.5px solid #fff;flex-shrink:0}
+.avatar svg{width:22px}
+.barista small{display:block;font-size:11.5px;opacity:.75;font-weight:700}
+.barista strong{display:block;font-family:var(--head);font-weight:700;font-size:min(15px,3.85vw);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.barista strong.flash{animation:msgIn .35s ease}
+@keyframes msgIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+.hud{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px 12px 0;flex-shrink:0}
+.chip{border-radius:16px;padding:8px 10px;display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px;color:var(--brown-dark)}
+.chip svg{width:24px;height:24px;flex-shrink:0}
+.chip small{display:block;font-size:10.5px;font-weight:700;color:var(--muted);line-height:1.1}
+.chip.c1{background:var(--brown-light)}
+.chip.c2{background:var(--teal-light)}
+.chip.c3{background:#fff}
+.chip.bump{animation:bump .5s ease}
+@keyframes bump{40%{transform:scale(1.1)}}
+
+.stage{--cupW:96px;position:relative;margin:12px 12px 0;height:292px;border-radius:24px;background-color:#fff;background-image:radial-gradient(circle,#EADFD5 1.3px,transparent 1.7px);background-size:20px 20px;overflow:hidden;flex-shrink:0;box-shadow:0 4px 16px rgba(90,56,37,.07)}
+.counter{position:absolute;left:0;right:0;bottom:0;height:64px;background:linear-gradient(180deg,#8E5E42 0,#8E5E42 9px,#6E4632 9px,#5A3825 100%)}
+.counter::after{content:'';position:absolute;left:0;right:0;top:9px;height:3px;background:rgba(0,0,0,.12)}
+.stage-tag{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:var(--teal-light);color:var(--teal-dark);font-weight:800;font-size:11.5px;padding:6px 12px;border-radius:99px;white-space:nowrap;transition:opacity .3s}
+
+/* стаканчик */
+.cup{width:var(--cupW);height:calc(var(--cupW) * 1.3);touch-action:manipulation}
+.stage .cup{position:absolute;left:0;bottom:56px;will-change:transform}
+.cup .shadow{position:absolute;left:13%;right:13%;bottom:-4%;height:13%;border-radius:50%;background:radial-gradient(closest-side,rgba(40,20,10,.3) 70%,rgba(40,20,10,0) 100%);transition:transform .45s,opacity .45s}
+.cup .bean-spot{position:absolute;left:30%;width:40%;bottom:3%;opacity:0;transition:opacity .15s .3s}
+.cup .bean-spot svg{width:100%;display:block;transform-origin:50% 90%}
+.cup:not(.has-bean) .bean-spot{display:none}
+.cup.lift .bean-spot{opacity:1;transition-delay:0s}
+.cup-body{position:absolute;inset:0;transition:transform .55s cubic-bezier(.34,1.56,.64,1)}
+.cup.lift .cup-body{transform:translateY(-60%) rotate(-6deg)}
+.cup.lift .shadow{transform:scale(.6);opacity:.45}
+.cup-turn{width:100%;height:100%;will-change:transform;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.cup-art{position:relative;width:100%;height:100%;transform-origin:50% 100%}
+/* имя на стаканчике */
+.cup-name{position:absolute;left:21%;right:21%;top:76.5%;height:17%;display:flex;align-items:center;justify-content:center;font-family:'Caveat',cursive;font-weight:700;color:#3B2418;line-height:1;white-space:nowrap;transform:rotate(-5deg);pointer-events:none;opacity:0;clip-path:inset(0 100% 0 0)}
+.cup.named .cup-name,.cup.back .cup-name{opacity:1}
+.cup.back .cup-front{display:none}
+.cup.written .cup-name{clip-path:inset(-40% -30% -40% -30%)}
+.cup.writing .cup-name{transition:clip-path 1s ease-out}
+.cup.clearing .cup-name{transition:opacity .3s}
+.cup-art svg{width:100%;height:100%;display:block;overflow:visible}
+.eyes-happy{display:none}
+.cup.happy .eyes-open,.stage.shuffling .eyes-open{display:none}
+.cup.happy .eyes-happy,.stage.shuffling .eyes-happy{display:inline}
+.cup.happy .cup-art{animation:joy .7s .25s ease}
+.stage.choosing .cup{cursor:pointer}
+.stage.choosing .cup-art{animation:wiggle 1.3s ease-in-out infinite}
+.stage.choosing .cup:nth-of-type(2) .cup-art{animation-delay:.2s}
+.stage.choosing .cup:nth-of-type(3) .cup-art{animation-delay:.4s}
+.cup-art.shake{animation:shake .5s ease}
+.bean-spot svg.pop{animation:beanPop .6s cubic-bezier(.34,1.56,.64,1)}
+@keyframes wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-3deg) translateY(-2px)}75%{transform:rotate(3deg)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px) rotate(-4deg)}40%{transform:translateX(7px) rotate(4deg)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+@keyframes joy{0%,100%{transform:scale(1)}30%{transform:scale(1.12,.92)}60%{transform:scale(.95,1.08) translateY(-6px)}}
+@keyframes beanPop{0%{transform:scale(.3) translateY(10px)}55%{transform:scale(1.25) translateY(-10px)}100%{transform:scale(1) translateY(0)}}
+.spark{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;pointer-events:none;z-index:9}
+.spark svg{width:100%;display:block}
+
+.g-spacer{display:none}
+.feedback{padding:12px 12px max(14px,env(safe-area-inset-bottom));flex-shrink:0;margin-top:auto;display:flex;flex-direction:column;justify-content:flex-end}
+/* блок с игрой — посередине между панелью и подсказкой, место под подсказку зарезервировано */
+.screen.game .hud{padding-bottom:12px}
+.screen.game .stage{margin:auto 12px}
+.screen.game .feedback{margin-top:0;min-height:166px}
+.toast{display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:12px 14px;margin-bottom:10px;box-shadow:0 4px 14px rgba(90,56,37,.08);animation:msgIn .35s ease}
+.t-ico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;flex-shrink:0}
+.t-ico svg{width:30px}
+.toast.ok .t-ico{background:var(--teal-light)}
+.toast.no .t-ico{background:var(--brown-light);color:var(--brown);font-weight:800;font-size:18px}
+.toast b{display:block;font-size:15px;color:var(--brown-dark)}
+.toast span{font-size:12.5px;color:var(--muted);font-weight:500}
+.feedback .btn{animation:msgIn .35s .1s ease both}
+
+/* ---------- результат ---------- */
+.res-head{padding:22px 20px 0;text-align:center;position:relative}
+.res-beans{display:flex;justify-content:center;gap:14px;margin-top:18px}
+.rb{width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center}
+.rb svg{width:38px;opacity:.25;filter:grayscale(1)}
+.rb.on{background:var(--teal)}
+.rb.on svg{opacity:1;filter:none;animation:beanPop .6s cubic-bezier(.34,1.56,.64,1) both}
+.rb.on:nth-child(2) svg{animation-delay:.15s}
+.rb.on:nth-child(3) svg{animation-delay:.3s}
+.res-rank small{display:block;font-size:12px;color:var(--muted);font-weight:700}
+.res-rank b{display:block;font-family:var(--head);font-weight:800;font-size:20px;color:var(--brown-dark);margin-top:3px}
+.res-rank span{display:block;font-size:13px;color:var(--muted);font-weight:500;margin-top:4px;line-height:1.4}
+.ticket{position:relative;overflow:hidden;background:var(--teal-light);border-radius:20px;padding:16px;margin-top:14px;text-align:center}
+.ticket small{font-size:12px;font-weight:800;color:var(--teal-dark);text-transform:uppercase;letter-spacing:.06em}
+.ticket .pct{font-family:var(--head);font-weight:800;font-size:46px;line-height:1.1;color:var(--brown);margin-top:4px}
+.ticket .t-sub{font-size:13px;color:var(--brown-soft);font-weight:700}
+.tear{position:relative;border-top:2px dashed rgba(90,56,37,.22);margin:14px -16px}
+.tear::before,.tear::after{content:'';position:absolute;top:-12px;width:22px;height:22px;border-radius:50%;background:#fff}
+.tear::before{left:-11px}
+.tear::after{right:-11px}
+.code{font-family:ui-monospace,'SF Mono',Menlo,monospace;font-weight:700;font-size:16px;letter-spacing:.08em;background:#fff;border-radius:12px;padding:11px;color:var(--brown-dark)}
+.coupon-where{display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;border-radius:14px;padding:12px 14px;margin-top:12px;font-weight:800;font-size:14px;line-height:1.3;color:var(--teal-dark)}
+.coupon-where svg{width:22px;height:22px;flex-shrink:0}
+.next-try{font-size:12.5px;color:var(--muted);font-weight:600;text-align:center;margin-top:10px}
+.demo-note{font-size:11px;color:var(--muted);font-weight:500;text-align:center;margin-top:3px;opacity:.85}
+/* на телефоне — игра всегда целиком на одном экране, без прокрутки: размер подгоняется под окно браузера */
+@media (max-width:499px){
+  html,body{overflow:hidden;overscroll-behavior:none}
+  .app{position:fixed;left:0;top:0;max-width:none;width:var(--aw,100vw);height:var(--ah,100vh);transform:scale(var(--ms,1));transform-origin:0 0}
+  .screen{overflow:hidden}
+  .topbar{padding-top:max(14px,calc(env(safe-area-inset-top) + 10px))}
+  .g-head{padding-top:max(14px,calc(env(safe-area-inset-top) + 10px))}
+  .about-head{padding-top:12px}
+  .about-mascot{width:64px}
+  #rules .rules-head{padding-bottom:16px}
+  #about .card{padding:16px}
+  #about .rewards{padding:10px 14px;margin-top:12px}
+  #about .rw+.rw{margin-top:6px}
+  #about .once{padding:10px 14px;margin-top:8px}
+  #about .note{margin-top:8px}
+  #about .stack{margin-top:12px}
+}
+</style>
+</head>
+<body>
+
+<!-- общие градиенты -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="gBean" cx="35%" cy="30%" r="78%">
+      <stop offset="0" stop-color="#B8743F"/><stop offset=".55" stop-color="#6E3B1E"/><stop offset="1" stop-color="#3A1C0D"/>
+    </radialGradient>
+    <linearGradient id="gCup" x1="0" x2="1">
+      <stop offset="0" stop-color="#FFFFFF"/><stop offset=".62" stop-color="#FFFFFF"/><stop offset="1" stop-color="#EBE1D8"/>
+    </linearGradient>
+    <linearGradient id="gLid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6AD8C8"/><stop offset="1" stop-color="#37AE9D"/>
+    </linearGradient>
+    <linearGradient id="gSleeve" x1="0" x2="1">
+      <stop offset="0" stop-color="#714832"/><stop offset=".7" stop-color="#5A3825"/><stop offset="1" stop-color="#45281A"/>
+    </linearGradient>
+  </defs>
+</svg>
+
+<div class="app">
+
+  <!-- МЕНЮ -->
+  <section class="screen active" id="menu">
+    <div class="topbar"><div class="wordmark"></div><button class="pill" data-go="rules">Правила</button></div>
+    <div class="hero">
+      <h1 class="title">Где<br>зёрнышко?</h1>
+      <p class="sub">Найди зёрнышко под стаканчиком и&nbsp;получи скидку на&nbsp;следующий заказ</p>
+      <div class="mascot" id="heroMascot"></div>
+    </div>
+    <div class="card">
+      <div class="status"><b id="rankTitle">Новичок</b><span id="gamesCount"></span></div>
+      <div class="bar"><i id="rankBar"></i></div>
+      <div class="hint" id="rankHint"></div>
+      <div class="stack">
+        <button class="btn btn-primary" data-go="rules">Начать игру</button>
+        <button class="btn btn-soft" data-go="about">Об игре</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ОБ ИГРЕ -->
+  <section class="screen" id="about">
+    <div class="topbar"><div class="wordmark"></div><button class="pill" data-go="menu">В меню</button></div>
+    <div class="about-head">
+      <div>
+        <h1 class="title sm">Об игре</h1>
+        <p class="sub">Твоя кофейня на&nbsp;одну минуту</p>
+      </div>
+      <div class="about-mascot" id="aboutMascot"></div>
+    </div>
+    <div class="card">
+      <h2 class="h2">«Где зёрнышко?»</h2>
+      <p class="p">Мини-игра для приложения Stars&nbsp;Coffee. Бариста прячет зёрнышко под один из трёх стаканчиков и&nbsp;перемешивает их. Следи внимательно и&nbsp;угадай, где оно. За&nbsp;каждое найденное зёрнышко скидка растёт.</p>
+      <div class="rewards">
+        <div class="rw"><span class="rw-pct">−5%</span><span>за одно найденное зёрнышко</span></div>
+        <div class="rw"><span class="rw-pct">−10%</span><span>за два зёрнышка</span></div>
+        <div class="rw"><span class="rw-pct">−15%</span><span>за все три и звание «Кофейный детектив»</span></div>
+      </div>
+      <div class="once">
+        <span class="ico" id="icoOnce"></span>
+        <div><b>1 заказ = 1 игра</b><span>Сыграть можно один раз, с одной попыткой, в&nbsp;приложении после заказа в&nbsp;кофейне от&nbsp;500&nbsp;₽</span></div>
+      </div>
+      <p class="note">Это концепт-версия игры, купоны пока не действуют в кофейнях. В демо-версии попытки без ограничений.</p>
+      <div class="stack">
+        <button class="btn btn-primary" data-go="rules">Начать игру</button>
+        <button class="btn btn-soft" data-go="menu">В меню</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ПЕРЕД ИГРОЙ -->
+  <section class="screen" id="rules">
+    <div class="topbar"><div class="wordmark"></div><button class="pill" data-go="menu">Назад</button></div>
+    <div class="rules-head">
+      <h1 class="title sm">Перед игрой</h1>
+      <div class="mini-cups" id="miniCups"></div>
+    </div>
+    <div class="card">
+      <ul class="steps">
+        <li><span class="ico" id="icoBean"></span><div><b>Зёрнышко прячется</b><span>Бариста показывает, под каким стаканчиком оно лежит</span></div></li>
+        <li><span class="ico t" id="icoSwap"></span><div><b>Стаканчики перемешиваются</b><span>С каждым раундом всё быстрее</span></div></li>
+        <li><span class="ico" id="icoStar"></span><div><b>Нажми на нужный стаканчик</b><span>Угадал, значит +5% к скидке</span></div></li>
+      </ul>
+      <div class="facts">
+        <div><b>3</b><span>раунда</span></div>
+        <div><b>1</b><span>минута</span></div>
+        <div><b>−15%</b><span>максимум</span></div>
+      </div>
+      <div class="stack">
+        <button class="btn btn-primary" id="startBtn">Поехали</button>
+        <button class="btn btn-soft" data-go="menu">Назад</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ЗНАКОМСТВО -->
+  <section class="screen" id="name">
+    <div class="topbar"><div class="wordmark"></div><button class="pill" data-go="rules">Назад</button></div>
+    <div class="rules-head">
+      <h1 class="title sm">Знакомство</h1>
+      <p class="sub">Бариста напишет твоё имя на&nbsp;стаканчике, и&nbsp;зёрнышко спрячется именно под ним</p>
+      <div class="name-cup" id="nameCup"></div>
+    </div>
+    <div class="card">
+      <div class="ask">
+        <div class="avatar" id="avatar2"></div>
+        <div><small>Бариста Стас</small><strong>Привет! Как тебя зовут?</strong></div>
+      </div>
+      <input class="field" id="nameInput" type="text" maxlength="12" placeholder="Твоё имя" autocomplete="given-name" enterkeyhint="go">
+      <div class="stack">
+        <button class="btn btn-primary" id="nameBtn" disabled>Готово</button>
+        <button class="btn btn-soft" data-go="rules">Назад</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ИГРА -->
+  <section class="screen game" id="game">
+    <div class="g-head">
+      <div class="g-row">
+        <div class="wordmark"></div>
+        <div class="g-right"><span class="g-round" id="gRound">Раунд 1 / 3</span><button class="icon-btn" id="exitBtn" aria-label="Выйти в меню">✕</button></div>
+      </div>
+      <div class="segs" id="segs"><i></i><i></i><i></i></div>
+      <div class="barista">
+        <div class="avatar" id="avatar"></div>
+        <div><small>Бариста Стас</small><strong id="bMsg">Смотри внимательно</strong></div>
+      </div>
+    </div>
+    <div class="hud">
+      <div class="chip c1" id="chipFound"><span id="icoHud1"></span><div><small>Найдено</small><span id="hFound">0 / 3</span></div></div>
+      <div class="chip c2" id="chipPct"><span id="icoHud2"></span><div><small>Скидка</small><span id="hPct">0%</span></div></div>
+      <div class="chip c3" id="chipSpeed"><span id="icoHud3"></span><div><small>Скорость</small><span id="hSpeed">×1</span></div></div>
+    </div>
+    <div class="g-spacer"></div>
+    <div class="stage" id="stage">
+      <div class="stage-tag" id="stageTag">Раунд 1 · 5 перемешиваний</div>
+      <div class="counter"></div>
+    </div>
+    <div class="feedback" id="feedback"></div>
+  </section>
+
+  <!-- РЕЗУЛЬТАТ -->
+  <section class="screen" id="result">
+    <div class="topbar"><div class="wordmark"></div><button class="pill" data-go="menu">В меню</button></div>
+    <div class="res-head">
+      <h1 class="title">Игра<br>окончена!</h1>
+      <div class="res-beans" id="resBeans"></div>
+    </div>
+    <div class="card" id="resCard"></div>
+  </section>
+
+</div>
+
+<script>
+/* ---------- графика ---------- */
+const STAR_D = "M12 2.6L14.82 8.72L21.51 9.51L16.57 14.08L17.88 20.69L12 17.4L6.12 20.69L7.43 14.08L2.49 9.51L9.18 8.72Z";
+const starSVG = (c = '#fff') =>
+  `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${STAR_D}" fill="${c}" stroke="${c}" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
+
+const beanSVG = () =>
+  `<svg viewBox="0 0 60 44" aria-hidden="true"><g transform="rotate(-18 30 22)">
+     <ellipse cx="30" cy="22" rx="24" ry="16.5" fill="url(#gBean)"/>
+     <path d="M8.5 24.5C19 14 33 31 51.5 18.5" stroke="#2A1309" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+     <ellipse cx="21" cy="12" rx="8" ry="3" fill="#fff" opacity=".3"/>
+   </g></svg>`;
+
+const ticketSVG = (c = '#2E9C8C') =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+     <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M14 5v2M14 11v2M14 17v2"/></svg>`;
+
+const swapSVG = (c = '#2E9C8C') =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+     <path d="M4 8h13l-3.5-3.5"/><path d="M20 16H7l3.5 3.5"/></svg>`;
+
+const cupSVG = () =>
+  `<svg viewBox="0 0 100 130" aria-hidden="true">
+    <path d="M16 26L84 26L76 121Q75.5 127 69.5 127L30.5 127Q24.5 127 24 121Z" fill="url(#gCup)"/>
+    <path d="M19 62L81 62L77.8 100L22.2 100Z" fill="url(#gSleeve)"/>
+    <g class="cup-front">
+    <circle cx="50" cy="81" r="12.5" fill="#45C2B1" stroke="#fff" stroke-width="2.4"/>
+    <g transform="translate(41.6 72) scale(.7)"><path d="${STAR_D}" fill="#fff" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></g>
+    <g class="eyes-open">
+      <ellipse cx="38" cy="43" rx="4.4" ry="5.4" fill="#3B2418"/>
+      <ellipse cx="62" cy="43" rx="4.4" ry="5.4" fill="#3B2418"/>
+      <circle cx="39.6" cy="41" r="1.6" fill="#fff"/><circle cx="63.6" cy="41" r="1.6" fill="#fff"/>
+    </g>
+    <g class="eyes-happy" fill="none" stroke="#3B2418" stroke-width="2.6" stroke-linecap="round">
+      <path d="M33.5 45Q38 38.5 42.5 45"/><path d="M57.5 45Q62 38.5 66.5 45"/>
+    </g>
+    <ellipse cx="29.5" cy="51" rx="5" ry="3" fill="#F4A79D" opacity=".75"/>
+    <ellipse cx="70.5" cy="51" rx="5" ry="3" fill="#F4A79D" opacity=".75"/>
+    <path d="M45.5 50.5Q50 55.5 54.5 50.5" stroke="#3B2418" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    </g>
+    <rect x="11" y="17" width="78" height="11" rx="5.5" fill="url(#gLid)"/>
+    <path d="M21 17.5Q23 6 50 5.5Q77 6 79 17.5Z" fill="#3BB3A2"/>
+    <rect x="44" y="8.5" width="12" height="3" rx="1.5" fill="#2A8F81"/>
+    <path d="M28 13Q35 9 42 8.6" stroke="#fff" stroke-opacity=".55" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </svg>`;
+
+function makeCupEl(){
+  const el = document.createElement('div');
+  el.className = 'cup';
+  el.innerHTML = `<div class="shadow"></div><div class="bean-spot">${beanSVG()}</div><div class="cup-body"><div class="cup-turn"><div class="cup-art">${cupSVG()}<div class="cup-name"></div></div></div></div>`;
+  return el;
+}
+
+/* имя на стаканчике: размер шрифта зависит от длины */
+function setCupName(el, name){
+  const n = el.querySelector('.cup-name');
+  n.textContent = name;
+  const L = [...name].length;
+  const k = L <= 4 ? .2 : L <= 6 ? .17 : L <= 8 ? .14 : L <= 10 ? .12 : .105;
+  n.style.fontSize = `calc(var(--cupW) * ${k})`;
+}
+
+const $ = s => document.querySelector(s);
+
+/* статичная графика */
+const LOGO_URL = 'https://static.tildacdn.com/tild3637-3336-4665-b134-653264303330/Logo.svg';
+document.querySelectorAll('.wordmark').forEach(w => {
+  const img = new Image();
+  img.className = 'logo'; img.alt = 'Stars Coffee'; img.src = LOGO_URL;
+  img.onerror = () => { const s = document.createElement('span'); s.innerHTML = starSVG('#45C2B1'); s.style.display = 'flex'; img.replaceWith(s); };
+  const t = document.createElement('span');
+  t.className = 'wm-text'; t.textContent = 'Stars Coffee';
+  w.append(img, t);
+});
+$('#heroMascot').innerHTML = `
+  <svg class="blob" viewBox="0 0 250 185" aria-hidden="true"><path d="M30 104C12 54 70 14 124 22C182 30 240 62 228 116C216 168 126 186 74 162C50 151 38 128 30 104Z" fill="#45C2B1"/></svg>
+  <div class="hero-cup">${cupSVG()}</div>
+  <div class="fb b1">${beanSVG()}</div><div class="fb b2">${beanSVG()}</div><div class="fb b3">${beanSVG()}</div>
+  <span class="tw" style="left:22px;top:4px;width:20px">${starSVG('#fff')}</span>
+  <span class="tw" style="right:18px;top:0;width:14px;animation-delay:.8s">${starSVG('#fff')}</span>
+  <span class="tw" style="left:52px;top:70px;width:11px;animation-delay:1.4s">${starSVG('#fff')}</span>
+  <span class="tw" style="right:70px;bottom:52px;width:12px;animation-delay:.4s">${starSVG('#fff')}</span>`;
+$('#aboutMascot').innerHTML = `${cupSVG()}<span class="tw" style="right:-6px;top:-4px">${starSVG('#45C2B1')}</span><span class="tw" style="left:-10px;top:30px;width:11px;animation-delay:1s">${starSVG('#fff')}</span>`;
+(() => {
+  const box = $('#miniCups');
+  for (let i = 0; i < 3; i++){
+    const c = makeCupEl();
+    if (i === 1){ c.classList.add('has-bean', 'demo'); }
+    box.appendChild(c);
+  }
+})();
+$('#icoBean').innerHTML = beanSVG();
+$('#icoSwap').innerHTML = swapSVG();
+$('#icoStar').innerHTML = starSVG('#45C2B1');
+$('#avatar').innerHTML = starSVG('#fff');
+$('#avatar2').innerHTML = starSVG('#fff');
+$('#icoOnce').innerHTML = beanSVG();
+$('#icoHud1').innerHTML = beanSVG();
+$('#icoHud2').innerHTML = starSVG('#45C2B1');
+$('#icoHud3').innerHTML = swapSVG('#7A5038');
+
+/* ---------- хранилище ---------- */
+const mem = {};
+const store = {
+  get(k, d){ try { const v = localStorage.getItem('sc_gz_' + k); if (v !== null) return JSON.parse(v); } catch(e){} return k in mem ? mem[k] : d; },
+  set(k, v){ mem[k] = v; try { localStorage.setItem('sc_gz_' + k, JSON.stringify(v)); } catch(e){} }
+};
+const RANKS = ['Новичок', 'Стажёр', 'Зоркий бариста', 'Кофейный детектив'];
+const plural = (n, a, b, c) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? b : c); };
+
+/* ---------- навигация ---------- */
+function show(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+  if (id === 'menu') renderMenu();
+  if (id === 'result') fitMobile(true);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-go]');
+  if (b){ token++; show(b.dataset.go); }
+});
+
+function renderMenu(){
+  const best = store.get('best', 0), games = store.get('games', 0);
+  $('#rankTitle').textContent = RANKS[best];
+  $('#gamesCount').textContent = games ? `${games} ${plural(games, 'игра', 'игры', 'игр')}` : 'Ещё не играл';
+  $('#rankBar').style.width = Math.max(6, best / 3 * 100) + '%';
+  $('#rankHint').textContent = best < 3
+    ? `Найди ${best + 1} из 3 зёрнышек и получи звание «${RANKS[best + 1]}»`
+    : 'Высшее звание! Ты видишь зёрна насквозь';
+}
+
+/* ---------- игра ---------- */
+const ROUNDS = [
+  { swaps: 8,  dur: 400, speed: '×1.5' },
+  { swaps: 11, dur: 285, speed: '×2'   },
+  { swaps: 16, dur: 175, speed: '×3'   }
+];
+const stage = $('#stage');
+let G = null, token = 0, CW = 96;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const rnd = n => Math.floor(Math.random() * n);
+const alive = my => my === token;
+
+function slotX(s){ return stage.clientWidth * (2 * s + 1) / 6 - CW / 2; }
+function layout(){
+  CW = Math.min(100, Math.floor(stage.clientWidth / 3.5));
+  stage.style.setProperty('--cupW', CW + 'px');
+  if (G) G.cups.forEach(c => c.el.style.transform = `translateX(${slotX(c.slot)}px)`);
+}
+window.addEventListener('resize', layout);
+
+function say(t){
+  const m = $('#bMsg');
+  m.textContent = t; m.classList.remove('flash'); void m.offsetWidth; m.classList.add('flash');
+}
+function bump(id){ const c = $(id); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }
+
+function updateHUD(){
+  const R = ROUNDS[G.round];
+  $('#gRound').textContent = `Раунд ${G.round + 1} / 3`;
+  [...$('#segs').children].forEach((s, i) => { s.className = i < G.round ? 'done' : (i === G.round ? 'cur' : ''); });
+  $('#hFound').textContent = `${G.found} / 3`;
+  $('#hPct').textContent = G.found ? `−${G.found * 5}%` : '0%';
+  $('#hSpeed').textContent = R.speed;
+  $('#stageTag').textContent = `Раунд ${G.round + 1} · ${R.swaps} ${plural(R.swaps, 'перемешивание', 'перемешивания', 'перемешиваний')}`;
+}
+
+/* ---------- знакомство ---------- */
+const nameInput = $('#nameInput'), nameBtn = $('#nameBtn');
+const previewCup = makeCupEl();
+$('#nameCup').appendChild(previewCup);
+/* стаканчик на экране знакомства: лицом вперёд, при вводе имени разворачивается и бариста пишет имя сзади */
+let pvBack = false, pvTurn = 0;
+function previewTo(back){
+  if (back === pvBack) return;
+  pvBack = back;
+  const id = ++pvTurn;
+  if (back) previewCup.classList.remove('written', 'writing');
+  turnCups([{ el: previewCup }], back).then(() => {
+    if (id !== pvTurn || !back) return;
+    previewCup.classList.add('writing'); void previewCup.offsetWidth;
+    previewCup.classList.add('written');
+    setTimeout(() => { if (id === pvTurn) previewCup.classList.remove('writing'); }, 1050);
+  });
+}
+const cleanName = v => { v = v.replace(/\s+/g, ' ').trim().slice(0, 12); return v ? v[0].toUpperCase() + v.slice(1) : ''; };
+function syncName(){
+  const v = cleanName(nameInput.value);
+  setCupName(previewCup, v);
+  nameBtn.disabled = !v;
+  return v;
+}
+nameInput.addEventListener('input', () => previewTo(!!syncName()));
+nameInput.addEventListener('keydown', e => { if (e.key === 'Enter' && !nameBtn.disabled){ nameInput.blur(); submitName(); } });
+function askName(){
+  nameInput.value = store.get('name', '');
+  pvTurn++; pvBack = false;
+  previewCup.classList.remove('back', 'written', 'writing');
+  const v = syncName();
+  show('name');
+  if (v){
+    const id = pvTurn;
+    setTimeout(() => { if (id === pvTurn && $('#name').classList.contains('active')) previewTo(true); }, 900);
+  }
+}
+function submitName(){
+  const v = cleanName(nameInput.value);
+  if (!v) return;
+  store.set('name', v);
+  startGame();
+}
+nameBtn.onclick = submitName;
+
+/* поворот стаканчиков: toBack = true — обратной стороной (только ленточка и имя), false — лицом вперёд */
+function turnCups(list, toBack){
+  return Promise.all(list.map(c => {
+    const t = c.el.querySelector('.cup-turn');
+    setTimeout(() => c.el.classList.toggle('back', toBack), 230);
+    return t.animate([
+      { transform: 'scaleX(1)' },
+      { transform: 'scaleX(.04)', offset: .5 },
+      { transform: 'scaleX(1)' }
+    ], { duration: 460, easing: 'ease-in-out' }).finished.catch(() => {});
+  }));
+}
+
+function startGame(){
+  token++;
+  const my = token;
+  stage.querySelectorAll('.cup,.spark').forEach(e => e.remove());
+  $('#feedback').innerHTML = '';
+  show('game');
+  G = { round: 0, found: 0, cups: [], phase: 'idle', name: store.get('name', '') || 'Гость' };
+  for (let i = 0; i < 3; i++){
+    const el = makeCupEl();
+    setCupName(el, G.name);
+    stage.appendChild(el);
+    const c = { el, slot: i, bean: false };
+    el.addEventListener('click', () => choose(c));
+    G.cups.push(c);
+  }
+  layout();
+  runRound(my);
+}
+
+function pop(c){
+  const s = c.el.querySelector('.bean-spot svg');
+  s.classList.remove('pop'); void s.getBoundingClientRect(); s.classList.add('pop');
+}
+
+async function runRound(my){
+  const R = ROUNDS[G.round];
+  G.phase = 'show';
+  updateHUD(); bump('#chipSpeed');
+  $('#feedback').innerHTML = '';
+  $('#stageTag').style.opacity = 1;
+  stage.classList.remove('choosing', 'shuffling');
+  G.cups.forEach(c => { c.bean = false; c.el.classList.remove('has-bean', 'happy', 'lift'); });
+
+  // разворачиваем стаканчик с прошлого раунда лицом вперёд
+  const prev = G.cups.filter(c => c.el.classList.contains('back'));
+  if (prev.length){
+    await turnCups(prev, false); if (!alive(my)) return;
+  }
+  G.cups.forEach(c => c.el.classList.remove('back', 'named', 'written', 'writing', 'clearing'));
+
+  const b = G.cups[rnd(3)];
+  b.bean = true; b.el.classList.add('has-bean');
+
+  // бариста разворачивает стаканчик и пишет имя на обратной стороне
+  say(`Пишу имя «${G.name}»…`);
+  await wait(300); if (!alive(my)) return;
+  await turnCups([b], true); if (!alive(my)) return;
+  await wait(150); if (!alive(my)) return;
+  b.el.classList.add('writing'); void b.el.offsetWidth;
+  b.el.classList.add('written');
+  await wait(1150); if (!alive(my)) return;
+  b.el.classList.remove('writing');
+  await wait(350); if (!alive(my)) return;
+
+  // и разворачивает обратно
+  say('Поворачиваю имя назад…');
+  await turnCups([b], false); if (!alive(my)) return;
+  await wait(300); if (!alive(my)) return;
+
+  say('Зёрнышко под этим стаканчиком!');
+  await wait(350); if (!alive(my)) return;
+  b.el.classList.add('lift'); pop(b);
+  await wait(1350); if (!alive(my)) return;
+  b.el.classList.remove('lift');
+  await wait(800); if (!alive(my)) return;
+
+  G.phase = 'shuffle';
+  say('Перемешиваю…');
+  stage.classList.add('shuffling');
+  let last = '';
+  for (let k = 0; k < R.swaps; k++){
+    let a, c, key;
+    do { a = rnd(3); c = rnd(3); key = Math.min(a, c) + '-' + Math.max(a, c); } while (a === c || key === last);
+    last = key;
+    await swap(a, c, R.dur);
+    if (!alive(my)) return;
+  }
+  stage.classList.remove('shuffling');
+  await wait(180); if (!alive(my)) return;
+
+  G.phase = 'choose';
+  $('#stageTag').style.opacity = 0;
+  stage.classList.add('choosing');
+  say('Где зёрнышко? Жми на стаканчик');
+}
+
+function swap(sa, sb, dur){
+  const ca = G.cups.find(c => c.slot === sa), cb = G.cups.find(c => c.slot === sb);
+  const xa = slotX(sa), xb = slotX(sb), mid = (xa + xb) / 2;
+  const h = CW * (Math.abs(sa - sb) === 2 ? .34 : .24);
+  ca.el.style.zIndex = 1; cb.el.style.zIndex = 3;
+  ca.el.style.transform = `translateX(${xb}px)`;
+  cb.el.style.transform = `translateX(${xa}px)`;
+  const opt = { duration: dur, easing: 'ease-in-out' };
+  const a1 = ca.el.animate([
+    { transform: `translate(${xa}px,0) scale(1)` },
+    { transform: `translate(${mid}px,${-h}px) scale(.9)` },
+    { transform: `translate(${xb}px,0) scale(1)` }], opt);
+  const a2 = cb.el.animate([
+    { transform: `translate(${xb}px,0) scale(1)` },
+    { transform: `translate(${mid}px,${h * .3}px) scale(1.07)` },
+    { transform: `translate(${xa}px,0) scale(1)` }], opt);
+  ca.slot = sb; cb.slot = sa;
+  return Promise.all([a1.finished, a2.finished]).catch(() => {});
+}
+
+function sparkle(c){
+  const cx = slotX(c.slot) + CW / 2;
+  const cy = stage.clientHeight - 56 - CW * .15;
+  for (let i = 0; i < 9; i++){
+    const s = document.createElement('span');
+    s.className = 'spark';
+    s.innerHTML = starSVG(i % 3 === 2 ? '#7A5038' : '#45C2B1');
+    s.style.left = cx + 'px'; s.style.top = cy + 'px';
+    stage.appendChild(s);
+    const ang = (-170 + 160 * i / 8) * Math.PI / 180;
+    const d = 55 + Math.random() * 35;
+    const dx = Math.cos(ang) * d, dy = Math.sin(ang) * d;
+    const sc = .6 + Math.random() * .7;
+    s.animate([
+      { transform: 'translate(0,0) scale(.2) rotate(0deg)', opacity: 1 },
+      { transform: `translate(${dx}px,${dy}px) scale(${sc}) rotate(140deg)`, opacity: 1, offset: .65 },
+      { transform: `translate(${dx * 1.1}px,${dy * 1.1 + 12}px) scale(${sc * .8}) rotate(200deg)`, opacity: 0 }
+    ], { duration: 950, easing: 'cubic-bezier(.2,.8,.3,1)' }).finished.then(() => s.remove());
+  }
+}
+
+async function choose(c){
+  if (!G || G.phase !== 'choose') return;
+  const my = token;
+  G.phase = 'reveal';
+  stage.classList.remove('choosing');
+  c.el.classList.add('lift');
+  if (c.bean){
+    G.found++;
+    c.el.classList.add('happy');
+    pop(c); sparkle(c);
+    say('Есть! Ты нашёл зёрнышко');
+    updateHUD(); bump('#chipFound'); bump('#chipPct');
+    await wait(700); if (!alive(my)) return;
+    await turnCups([c], true); if (!alive(my)) return;
+  } else {
+    await wait(380); if (!alive(my)) return;
+    const art = c.el.querySelector('.cup-art');
+    art.classList.remove('shake'); void art.offsetWidth; art.classList.add('shake');
+    say('Пусто! Вот где оно пряталось');
+    await wait(520); if (!alive(my)) return;
+    const b = G.cups.find(x => x.bean);
+    b.el.classList.add('lift'); pop(b);
+    await wait(450); if (!alive(my)) return;
+    await turnCups([b], true); if (!alive(my)) return;
+  }
+  await wait(550); if (!alive(my)) return;
+  showFeedback(c.bean);
+}
+
+function showFeedback(ok){
+  const last = G.round === 2;
+  const sub = last ? 'Это был последний раунд'
+    : (ok ? 'Следующий раунд будет быстрее' : 'Не сдавайся, впереди ещё раунд');
+  $('#feedback').innerHTML = `
+    <div class="toast ${ok ? 'ok' : 'no'}">
+      <div class="t-ico">${ok ? beanSVG() : '✕'}</div>
+      <div><b>${ok ? 'Нашёл! +5% к скидке' : 'Мимо! Зёрнышко было рядом'}</b><span>${sub}</span></div>
+    </div>
+    <button class="btn btn-primary" id="nextBtn">${last ? 'Забрать результат' : `Раунд ${G.round + 2} →`}</button>`;
+  $('#nextBtn').onclick = next;
+}
+
+async function next(){
+  const my = token;
+  $('#feedback').innerHTML = '';
+  G.cups.forEach(c => c.el.classList.remove('lift', 'happy'));
+  await wait(550); if (!alive(my)) return;
+  G.round++;
+  if (G.round < 3) runRound(my); else finish();
+}
+
+function finish(){
+  G.phase = 'done';
+  const f = G.found, pct = f * 5;
+  store.set('games', store.get('games', 0) + 1);
+  const best = Math.max(store.get('best', 0), f);
+  store.set('best', best);
+
+  $('#resBeans').innerHTML = [0, 1, 2].map(i => `<span class="rb ${i < f ? 'on' : ''}">${beanSVG()}</span>`).join('');
+  const card = $('#resCard');
+  if (f > 0){
+    card.innerHTML = `
+      <div class="res-rank"><small>Твоё звание</small><b>${RANKS[best]}</b>
+        <span>Найдено ${f} из 3 зёрнышек · лучший результат ${best}/3</span></div>
+      <div class="ticket">
+        <small>Купон на следующий заказ</small>
+        <div class="pct">−${pct}%</div>
+        <div class="coupon-where">${ticketSVG()}<span>Уже в&nbsp;приложении → «Купоны»</span></div>
+      </div>
+      <div class="stack">
+        <button class="btn btn-primary" data-go="menu">Вернуться в Stars Coffee</button>
+      </div>
+      <p class="next-try">Следующая попытка — после заказа от&nbsp;500&nbsp;₽</p>
+      <p class="demo-note">В демо-версии попытки без ограничений</p>`;
+  } else {
+    card.innerHTML = `
+      <div class="res-rank"><small>В этот раз без купона</small><b>Зёрнышко ускользнуло</b>
+        <span>Стаканчики оказались быстрее. Попробуй ещё раз, теперь ты знаешь их трюки.</span></div>
+      <div class="stack">
+        <button class="btn btn-primary" data-go="menu">Вернуться в Stars Coffee</button>
+      </div>
+      <p class="next-try">Следующая попытка — после заказа от&nbsp;500&nbsp;₽</p>
+      <p class="demo-note">В демо-версии попытки без ограничений</p>`;
+  }
+  show('result');
+}
+
+$('#startBtn').onclick = askName;
+$('#exitBtn').onclick = () => { token++; G = null; show('menu'); };
+
+/* подгонка экрана 390×844 под окно компьютера */
+function fit(){
+  const s = Math.min(1, (innerHeight - 24) / 844, (innerWidth - 24) / 390);
+  document.documentElement.style.setProperty('--fit', s);
+  fitMobile();
+}
+/* телефон: весь экран игры масштабируется так, чтобы любой экран помещался без прокрутки */
+const MOBILE_MIN_W = 390;
+let lastMobileW = 0, lastMobileH = 0;
+/* сколько высоты нужно самому «длинному» экрану при заданной ширине */
+function mobileNeedH(w){
+  const r = document.documentElement.style;
+  r.setProperty('--ms', 1); r.setProperty('--aw', w + 'px'); r.setProperty('--ah', '10px');
+  let need = 0;
+  document.querySelectorAll('.screen').forEach(sc => {
+    const d = sc.style.display, v = sc.style.visibility;
+    sc.style.display = 'flex'; sc.style.visibility = 'hidden';
+    need = Math.max(need, sc.scrollHeight);
+    sc.style.display = d; sc.style.visibility = v;
+  });
+  return need;
+}
+function fitMobile(force){
+  if (innerWidth >= 500) return;
+  // на Android клавиатура уменьшает окно — пока вводится имя, размер не пересчитываем
+  const typing = document.activeElement && document.activeElement.tagName === 'INPUT';
+  if (!force && typing && innerWidth === lastMobileW) return;
+  lastMobileW = innerWidth; lastMobileH = innerHeight;
+  const W = innerWidth, H = innerHeight;
+  const s0 = Math.min(1, W / MOBILE_MIN_W);
+  const need = mobileNeedH(W / s0);
+  const ms = Math.min(s0, H / need);
+  const r = document.documentElement.style;
+  r.setProperty('--ms', ms);
+  r.setProperty('--aw', (W / ms) + 'px');
+  r.setProperty('--ah', (H / ms) + 'px');
+  if (typeof layout === 'function') layout();
+}
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitMobile(true));
+window.addEventListener('load', () => fitMobile(true));
+window.addEventListener('resize', fit);
+fit();
+
+renderMenu();
+</script>
+</body>
+</html>
