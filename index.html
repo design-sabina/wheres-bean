@@ -327,7 +327,7 @@ button{font-family:inherit;touch-action:manipulation;cursor:pointer}
     </div>
     <div class="card">
       <h2 class="h2">«Где зёрнышко?»</h2>
-      <p class="p">Мини-игра для приложения Stars&nbsp;Coffee. Бариста прячет зёрнышко под один из трёх стаканчиков и&nbsp;перемешивает их. Следи внимательно и&nbsp;угадай, где оно. За&nbsp;каждое найденное зёрнышко скидка растёт.</p>
+      <p class="p">Мини-игра для приложения STARS&nbsp;COFFEE. Бариста прячет зёрнышко под один из трёх стаканчиков и&nbsp;перемешивает их. Следи внимательно и&nbsp;угадай, где оно. За&nbsp;каждое найденное зёрнышко скидка растёт.</p>
       <div class="rewards">
         <div class="rw"><span class="rw-pct">−5%</span><span>за одно найденное зёрнышко</span></div>
         <div class="rw"><span class="rw-pct">−10%</span><span>за два зёрнышка</span></div>
@@ -337,7 +337,7 @@ button{font-family:inherit;touch-action:manipulation;cursor:pointer}
         <span class="ico" id="icoOnce"></span>
         <div><b>1 заказ = 1 игра</b><span>Сыграть можно один раз, с одной попыткой, в&nbsp;приложении после заказа в&nbsp;кофейне от&nbsp;500&nbsp;₽</span></div>
       </div>
-      <p class="note">Это концепт-версия игры, купоны пока не действуют в кофейнях. В демо-версии попытки без ограничений.</p>
+      <p class="note">Это демоверсия игры, купоны пока не действуют в кофейнях. В демоверсии попытки без ограничений.</p>
       <div class="stack">
         <button class="btn btn-primary" data-go="rules">Начать игру</button>
         <button class="btn btn-soft" data-go="menu">В меню</button>
@@ -852,19 +852,19 @@ function finish(){
         <div class="coupon-where">${ticketSVG()}<span>Уже в&nbsp;приложении → «Купоны»</span></div>
       </div>
       <div class="stack">
-        <button class="btn btn-primary" data-go="menu">Вернуться в Stars Coffee</button>
+        <button class="btn btn-primary" data-go="menu">Вернуться в STARS COFFEE</button>
       </div>
       <p class="next-try">Следующая попытка — после заказа от&nbsp;500&nbsp;₽</p>
-      <p class="demo-note">В демо-версии попытки без ограничений</p>`;
+      <p class="demo-note">В демоверсии попытки без ограничений</p>`;
   } else {
     card.innerHTML = `
       <div class="res-rank"><small>В этот раз без купона</small><b>Зёрнышко ускользнуло</b>
         <span>Стаканчики оказались быстрее. Попробуй ещё раз, теперь ты знаешь их трюки.</span></div>
       <div class="stack">
-        <button class="btn btn-primary" data-go="menu">Вернуться в Stars Coffee</button>
+        <button class="btn btn-primary" data-go="menu">Вернуться в STARS COFFEE</button>
       </div>
       <p class="next-try">Следующая попытка — после заказа от&nbsp;500&nbsp;₽</p>
-      <p class="demo-note">В демо-версии попытки без ограничений</p>`;
+      <p class="demo-note">В демоверсии попытки без ограничений</p>`;
   }
   show('result');
 }
