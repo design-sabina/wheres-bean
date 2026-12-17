@@ -194,6 +194,7 @@ button{font-family:inherit;touch-action:manipulation;cursor:pointer}
 .cup-name{position:absolute;left:21%;right:21%;top:76.5%;height:17%;display:flex;align-items:center;justify-content:center;font-family:'Caveat',cursive;font-weight:700;color:#3B2418;line-height:1;white-space:nowrap;transform:rotate(-5deg);pointer-events:none;opacity:0;clip-path:inset(0 100% 0 0)}
 .cup.named .cup-name,.cup.back .cup-name{opacity:1}
 .cup.back .cup-front{display:none}
+.cup:not(.written) .cup-name{visibility:hidden}
 .cup.written .cup-name{clip-path:inset(-40% -30% -40% -30%)}
 .cup.writing .cup-name{transition:clip-path 1s ease-out}
 .cup.clearing .cup-name{transition:opacity .3s}
@@ -916,6 +917,200 @@ window.addEventListener('resize', fit);
 fit();
 
 renderMenu();
+</script>
+<script>
+/* ---------- фоновая новогодняя музыка: "Christmas Eve" Composed by Michael Spect (www.soundspect.com), лицензия CC-BY 3.0
+   (opengameart.org/content/christmas-eve-celeste-version) ---------- */
+(() => {
+  const bg = new Audio();
+  bg.src = 'https://opengameart.org/sites/default/files/Christmas-Eve-07-Just-Celeste-Free.mp3';
+  bg.loop = true; bg.preload = 'auto'; bg.volume = .18;
+  let started = false;
+  function start(){
+    if (document.hidden) return;
+    const p = bg.play();
+    if (p && p.then) p.then(() => { started = true; }).catch(() => {});
+  }
+  /* пробуем включить сразу при открытии; если браузер не разрешает звук без касания — с первого же касания */
+  start();
+  window.addEventListener('load', () => { if (bg.paused) start(); });
+  ['pointerdown', 'mousedown', 'touchstart', 'pointerup', 'touchend', 'click', 'keydown'].forEach(ev =>
+    document.addEventListener(ev, () => { if (bg.paused) start(); }, true));
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) bg.pause(); else if (started) start();
+  });
+})();
+
+/* ---------- звук: эффекты (Web Audio, без внешних файлов) ---------- */
+(() => {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  let ctx = null, musicBus, sfxBus, echo, noiseBuf, step = 0, nextT = 0, lastTry = 0;
+  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+  const rand = () => Math.random();
+
+  function init(){
+    ctx = new AC();
+    const comp = ctx.createDynamicsCompressor();
+    const master = ctx.createGain(); master.gain.value = .9;
+    master.connect(comp); comp.connect(ctx.destination);
+    musicBus = ctx.createGain(); musicBus.connect(master);
+    musicBus.gain.setValueAtTime(.0001, ctx.currentTime);
+    musicBus.gain.exponentialRampToValueAtTime(.32, ctx.currentTime + 3);
+    sfxBus = ctx.createGain(); sfxBus.gain.value = .9; sfxBus.connect(master);
+    echo = ctx.createDelay(1); echo.delayTime.value = .33;
+    const fb = ctx.createGain(); fb.gain.value = .28;
+    const wet = ctx.createGain(); wet.gain.value = .22;
+    echo.connect(fb); fb.connect(echo); echo.connect(wet); wet.connect(musicBus);
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+
+  /* --- кирпичики --- */
+  function tone(f, dur, gain, o){
+    o = o || {};
+    const t = o.at || ctx.currentTime;
+    const osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = o.type || 'sine';
+    osc.frequency.setValueAtTime(f, t);
+    if (o.mid){
+      osc.frequency.exponentialRampToValueAtTime(o.mid, t + dur / 2);
+      osc.frequency.exponentialRampToValueAtTime(o.to || f, t + dur);
+    } else if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t + (o.slide || dur));
+    g.gain.setValueAtTime(.0001, t);
+    g.gain.exponentialRampToValueAtTime(gain, t + (o.attack || .008));
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    let node = osc;
+    if (o.lp){ const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = o.lp; osc.connect(fl); node = fl; }
+    node.connect(g); g.connect(o.out || sfxBus);
+    if (o.echo) g.connect(echo);
+    osc.start(t); osc.stop(t + dur + .05);
+  }
+  function noise(dur, gain, o){
+    o = o || {};
+    const t = o.at || ctx.currentTime;
+    const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    const fl = ctx.createBiquadFilter(); fl.type = o.type || 'bandpass'; fl.Q.value = o.q || 1;
+    const f = o.f || 2000;
+    fl.frequency.setValueAtTime(f, t);
+    if (o.mid){
+      fl.frequency.exponentialRampToValueAtTime(o.mid, t + dur / 2);
+      fl.frequency.exponentialRampToValueAtTime(o.to || f, t + dur);
+    } else if (o.to) fl.frequency.exponentialRampToValueAtTime(o.to, t + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(.0001, t);
+    g.gain.exponentialRampToValueAtTime(gain, t + (o.attack || Math.min(.03, dur * .4)));
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    src.connect(fl); fl.connect(g); g.connect(o.out || sfxBus);
+    src.start(t, rand() * .5); src.stop(t + dur + .05);
+  }
+  /* колокольчик / музыкальная шкатулка */
+  function bell(m, at, gain, dur, o){
+    const f = mtof(m), out = o && o.out, e = o && o.echo;
+    tone(f, dur, gain, { at, out, echo: e });
+    tone(f * 2, dur * .6, gain * .32, { at, out });
+    tone(f * 4, dur * .3, gain * .1, { at, out });
+  }
+
+  /* --- запуск по первому касанию, пауза в фоне --- */
+  function unlock(){
+    if (!ctx) init();
+    if (ctx.state !== 'running' && !document.hidden){ lastTry = performance.now(); ctx.resume(); }
+  }
+  ['pointerup', 'touchend', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, unlock, true));
+  document.addEventListener('visibilitychange', () => {
+    if (!ctx) return;
+    if (document.hidden) ctx.suspend(); else ctx.resume();
+  });
+
+  /* --- эффекты --- */
+  const last = {};
+  function sfx(name, fn){
+    try {
+      if (!ctx || document.hidden) return;
+      if (ctx.state !== 'running' && performance.now() - lastTry > 400) return;
+      const n = performance.now();
+      if (n - (last[name] || 0) < 50) return;
+      last[name] = n;
+      fn(ctx.currentTime);
+    } catch (e) {}
+  }
+  const S = {
+    tap:   () => sfx('tap',   t => tone(520, .09, .11, { to: 820, slide: .06 })),
+    tick:  () => sfx('tick',  t => tone(1100 + rand() * 300, .035, .05, { type: 'triangle' })),
+    swish: () => sfx('swish', t => noise(.44, .05, { f: 700, mid: 2600, to: 800, q: 1.2 })),
+    scribble: () => sfx('scribble', t => {
+      for (let i = 0; i < 9; i++){
+        const f = 2200 + rand() * 1800;
+        noise(.06 + rand() * .05, .05, { f, to: f * (rand() > .5 ? 1.35 : .75), q: 3, at: t + i * .11 + rand() * .03 });
+      }
+    }),
+    lift:  () => sfx('lift',  t => tone(330, .2, .07, { to: 660, slide: .16 })),
+    down:  () => sfx('down',  t => tone(230, .11, .06, { to: 140 })),
+    pop:   () => sfx('pop',   t => { tone(320, .12, .15, { to: 950, slide: .08 }); bell(93, t + .07, .05, .3); }),
+    swap:  dur => sfx('swap', t => {
+      const d = Math.max(.12, dur / 1000);
+      noise(d, .055, { f: 500, mid: 1900, to: 600, q: 1.4 });
+      tone(300 + rand() * 80, .05, .05, { type: 'triangle', at: t + d * .5 });
+    }),
+    ask:   () => sfx('ask',   t => { bell(81, t, .1, .4); bell(86, t + .12, .1, .6); }),
+    win:   () => sfx('win',   t => {
+      [77, 81, 84, 89].forEach((m, i) => bell(m, t + i * .085, .14, .6));
+      noise(.5, .025, { type: 'highpass', f: 7000, at: t + .1, attack: .05 });
+    }),
+    wrong: () => sfx('wrong', t => {
+      tone(330, .2, .1, { type: 'triangle', to: 262, lp: 1500 });
+      tone(262, .32, .1, { type: 'triangle', to: 196, lp: 1500, at: t + .2 });
+    }),
+    result: f => sfx('result', t0 => {
+      const t = t0 + .25;
+      if (f > 0){
+        const up = [77, 81, 84].concat(f > 1 ? [89] : [], f > 2 ? [93] : []);
+        up.forEach((m, i) => bell(m, t + i * .11, .13, .5));
+        const e = t + up.length * .11 + .05;
+        [77, 81, 84, 89].forEach(m => bell(m, e, .1, 1.3));
+        noise(.8, .022, { type: 'highpass', f: 7000, at: e, attack: .08 });
+      } else {
+        [74, 72, 69].forEach((m, i) => bell(m, t + i * .24, .1, .8));
+      }
+    })
+  };
+
+  /* --- подключение к игре: сама игра не меняется --- */
+  const _turn = turnCups;  turnCups = function(){ S.swish(); return _turn.apply(this, arguments); };
+  const _swap = swap;      swap = function(a, b, dur){ S.swap(dur); return _swap.apply(this, arguments); };
+  const _pop = pop;        pop = function(){ S.pop(); return _pop.apply(this, arguments); };
+  const _spark = sparkle;  sparkle = function(){ S.win(); return _spark.apply(this, arguments); };
+  const _finish = finish;  finish = function(){ const f = G ? G.found : 0; const r = _finish.apply(this, arguments); S.result(f); return r; };
+
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (b && !b.disabled) S.tap();
+  });
+  const inp = document.querySelector('#nameInput');
+  if (inp) inp.addEventListener('input', () => S.tick());
+
+  if (window.MutationObserver){
+    const had = (old, c) => (' ' + (old || '') + ' ').indexOf(' ' + c + ' ') >= 0;
+    new MutationObserver(recs => {
+      recs.forEach(r => {
+        const el = r.target, cl = el.classList;
+        const gained = c => cl.contains(c) && !had(r.oldValue, c);
+        const lost = c => !cl.contains(c) && had(r.oldValue, c);
+        if (cl.contains('cup')){
+          if (gained('writing')) S.scribble();
+          if (gained('lift')) S.lift();
+          if (lost('lift')) S.down();
+        } else if (cl.contains('cup-art')){
+          if (gained('shake')) S.wrong();
+        } else if (el.id === 'stage'){
+          if (gained('choosing')) S.ask();
+        }
+      });
+    }).observe(document.querySelector('.app'), { subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+  }
+})();
 </script>
 </body>
 </html>
